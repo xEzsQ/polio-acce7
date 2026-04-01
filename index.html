@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Polio - Acces</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{
+      --bg:#0f0f12;
+      --panel:#18191f;
+      --panel-soft:#20222b;
+      --line:rgba(255,255,255,.08);
+      --text:#f7f2e7;
+      --muted:#a9a39b;
+      --gold:#f0c36f;
+      --gold-soft:rgba(240,195,111,.14);
+      --danger:#ff7b6b;
+      --danger-soft:rgba(255,123,107,.16);
+      --ok:#88d8a5;
+      --ok-soft:rgba(136,216,165,.16);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      min-height:100vh;
+      font-family:'Manrope',sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(240,195,111,.12), transparent 30%),
+        radial-gradient(circle at bottom right, rgba(255,123,107,.08), transparent 24%),
+        linear-gradient(180deg, #0d0d10 0%, #14161b 100%);
+      padding:32px 18px 60px;
+    }
+    .shell{max-width:1100px;margin:0 auto}
+    .hero,.panel{
+      border:1px solid var(--line);
+      border-radius:30px;
+      background:rgba(24,25,31,.84);
+      box-shadow:0 20px 70px rgba(0,0,0,.3);
+      backdrop-filter:blur(14px);
+    }
+    .hero{
+      padding:36px;
+      display:grid;
+      grid-template-columns:1.1fr .9fr;
+      gap:24px;
+      margin-bottom:22px;
+    }
+    .eyebrow{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      padding:9px 14px;
+      border-radius:999px;
+      background:var(--gold-soft);
+      color:var(--gold);
+      font-size:.75rem;
+      text-transform:uppercase;
+      letter-spacing:.18em;
+      margin-bottom:16px;
+    }
+    h1{
+      font-family:'Fraunces',serif;
+      font-size:clamp(2.8rem,6vw,5rem);
+      line-height:.95;
+      margin-bottom:16px;
+    }
+    .lead{max-width:48ch;color:var(--muted);line-height:1.8}
+    .status-card{
+      border:1px solid var(--line);
+      border-radius:26px;
+      padding:24px;
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+    }
+    .status-pill{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      width:max-content;
+      border-radius:999px;
+      padding:10px 14px;
+      font-size:.78rem;
+      text-transform:uppercase;
+      letter-spacing:.16em;
+      font-weight:800;
+    }
+    .status-pill::before{
+      content:'';
+      width:10px;
+      height:10px;
+      border-radius:50%;
+    }
+    .status-pill.open{background:var(--ok-soft);color:var(--ok)}
+    .status-pill.open::before{background:var(--ok);box-shadow:0 0 16px var(--ok)}
+    .status-pill.closed{background:var(--danger-soft);color:var(--danger)}
+    .status-pill.closed::before{background:var(--danger);box-shadow:0 0 16px var(--danger)}
+    .status-title{font-family:'Fraunces',serif;font-size:2rem}
+    .status-copy{color:var(--muted);line-height:1.8}
+    .panel{
+      padding:28px;
+      display:grid;
+      grid-template-columns:minmax(280px,360px) 1fr;
+      gap:20px;
+    }
+    .form-card,.preview-card{
+      border:1px solid var(--line);
+      border-radius:24px;
+      padding:22px;
+      background:rgba(255,255,255,.025);
+    }
+    .section-title{font-family:'Fraunces',serif;font-size:1.8rem;margin-bottom:8px}
+    .section-copy{color:var(--muted);line-height:1.7;margin-bottom:18px}
+    .label{display:block;font-size:.78rem;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin-bottom:8px}
+    .input,textarea{
+      width:100%;
+      border:1px solid var(--line);
+      border-radius:18px;
+      background:var(--panel-soft);
+      color:var(--text);
+      padding:14px 16px;
+      font:500 .98rem/1.5 'Manrope',sans-serif;
+      outline:none;
+    }
+    textarea{min-height:180px;resize:vertical}
+    .stack{display:grid;gap:16px}
+    .actions{display:flex;gap:12px;flex-wrap:wrap}
+    .btn{
+      border:none;
+      cursor:pointer;
+      border-radius:999px;
+      padding:14px 18px;
+      font:800 .82rem/1 'Manrope',sans-serif;
+      text-transform:uppercase;
+      letter-spacing:.12em;
+    }
+    .btn-open{background:var(--ok);color:#0d1b12}
+    .btn-close{background:var(--danger);color:#2b0e09}
+    .btn-neutral{background:transparent;color:var(--text);border:1px solid var(--line)}
+    .meta{
+      margin-top:14px;
+      font-size:.88rem;
+      color:var(--muted);
+      line-height:1.8;
+    }
+    .preview-screen{
+      border-radius:28px;
+      padding:36px 24px;
+      min-height:420px;
+      display:grid;
+      place-items:center;
+      text-align:center;
+    }
+    .preview-screen.open{
+      background:
+        radial-gradient(circle at top, rgba(240,195,111,.16), transparent 28%),
+        linear-gradient(180deg, #f7f0e6 0%, #efe4d4 100%);
+      color:#21160b;
+    }
+    .preview-screen.closed{
+      background:
+        radial-gradient(circle at top, rgba(240,195,111,.16), transparent 28%),
+        linear-gradient(180deg, #111114 0%, #1a1714 100%);
+      color:#f7f2e7;
+    }
+    .preview-mark{
+      width:92px;height:92px;border-radius:30px;display:grid;place-items:center;
+      margin:0 auto 18px;font:700 2.6rem/1 'Fraunces',serif;
+    }
+    .preview-screen.open .preview-mark{background:rgba(240,195,111,.32)}
+    .preview-screen.closed .preview-mark{background:rgba(240,195,111,.14)}
+    .preview-title{font-family:'Fraunces',serif;font-size:clamp(2.4rem,4vw,3.6rem);line-height:1;margin-bottom:12px}
+    .preview-text{max-width:30rem;line-height:1.8;opacity:.8}
+    .toast{
+      position:fixed;right:22px;bottom:22px;z-index:10;
+      background:#1d2027;border:1px solid var(--line);border-radius:16px;
+      padding:14px 16px;color:var(--text);box-shadow:0 18px 40px rgba(0,0,0,.25)
+    }
+    @media (max-width:900px){
+      .hero,.panel{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Polio · Controle d acces</div>
+        <h1>Ouvrir ou fermer polio-client en un clic.</h1>
+        <p class="lead">Cette page pilote un statut global stocke en base. Quand l'acces est coupe, le site client affiche automatiquement un ecran de fermeture elegant. Quand vous reouvrez, le site revient normal.</p>
+      </div>
+      <div class="status-card">
+        <div id="status-pill" class="status-pill open">Site ouvert</div>
+        <div class="status-title" id="status-title">Polio Client est actuellement accessible.</div>
+        <div class="status-copy" id="status-copy">Le site public charge normalement son contenu tant que ce statut reste ouvert.</div>
+        <div class="meta" id="status-meta">Chargement du statut...</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="form-card">
+        <div class="section-title">Commande rapide</div>
+        <div class="section-copy">Fermez ou reouvrez le site client, puis ajustez le message de fermeture si vous le souhaitez.</div>
+        <div class="stack">
+          <div>
+            <label class="label" for="closed-message">Message affiche quand le site est ferme</label>
+            <textarea id="closed-message">Polio Client est momentanement ferme. Revenez bientot.</textarea>
+          </div>
+          <div class="actions">
+            <button class="btn btn-close" id="btn-close">Fermer polio-client</button>
+            <button class="btn btn-open" id="btn-open">Reouvrir polio-client</button>
+            <button class="btn btn-neutral" id="btn-refresh">Actualiser</button>
+          </div>
+          <div class="meta">BDD cible : table <strong>site_access</strong>, ligne <strong>site_key = polio-client</strong>.</div>
+        </div>
+      </div>
+
+      <div class="preview-card">
+        <div class="section-title">Apercu du rendu</div>
+        <div class="section-copy">Voici l'ambiance que verra l'utilisateur quand l'acces sera coupe.</div>
+        <div id="preview-screen" class="preview-screen closed">
+          <div>
+            <div class="preview-mark">P</div>
+            <div class="preview-title">Polio Client est ferme.</div>
+            <div class="preview-text" id="preview-text">Polio Client est momentanement ferme. Revenez bientot.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function(){
+      var SB_URL = 'https://comxzjhzpbwplibkfasw.supabase.co';
+      var SB_KEY = 'sb_publishable_0r8i0ntrXnvOMUomFu9pZA_4cmGf8vp';
+      var db = supabase.createClient(SB_URL, SB_KEY);
+
+      function g(id){ return document.getElementById(id); }
+      function toast(message){
+        var el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = message;
+        document.body.appendChild(el);
+        setTimeout(function(){ el.remove(); }, 3200);
+      }
+      function previewMessage(){
+        var value = g('closed-message').value.trim();
+        g('preview-text').textContent = value || 'Polio Client est momentanement ferme. Revenez bientot.';
+      }
+      function setUi(state){
+        var isOpen = !state || state.is_open !== false;
+        var pill = g('status-pill');
+        pill.className = 'status-pill ' + (isOpen ? 'open' : 'closed');
+        pill.textContent = isOpen ? 'Site ouvert' : 'Site ferme';
+        g('status-title').textContent = isOpen
+          ? 'Polio Client est actuellement accessible.'
+          : 'Polio Client est actuellement ferme.';
+        g('status-copy').textContent = isOpen
+          ? 'Le site public charge normalement son contenu tant que ce statut reste ouvert.'
+          : 'Le site public remplace son contenu par un ecran de fermeture.';
+        g('status-meta').textContent = state && state.updated_at
+          ? 'Derniere mise a jour : ' + new Date(state.updated_at).toLocaleString('fr-FR')
+          : 'Aucune mise a jour detectee pour le moment.';
+        g('preview-screen').className = 'preview-screen ' + (isOpen ? 'open' : 'closed');
+        g('closed-message').value = (state && state.closed_message) || g('closed-message').value;
+        previewMessage();
+      }
+      async function fetchState(){
+        var result = await db.from('site_access').select('*').eq('site_key', 'polio-client').limit(1);
+        if (result.error) throw result.error;
+        return (result.data && result.data[0]) ? result.data[0] : null;
+      }
+      async function upsertState(isOpen){
+        var payload = {
+          site_key: 'polio-client',
+          is_open: isOpen,
+          closed_message: g('closed-message').value.trim() || 'Polio Client est momentanement ferme. Revenez bientot.'
+        };
+        var result = await db.from('site_access').upsert([payload], { onConflict: 'site_key' }).select().single();
+        if (result.error) throw result.error;
+        setUi(result.data);
+        toast(isOpen ? 'Polio Client reouvert.' : 'Polio Client ferme.');
+      }
+      async function refresh(){
+        try {
+          var state = await fetchState();
+          setUi(state || { is_open: true, closed_message: g('closed-message').value });
+        } catch (err) {
+          console.error(err);
+          toast('Erreur BDD : ' + err.message);
+        }
+      }
+
+      g('closed-message').addEventListener('input', previewMessage);
+      g('btn-close').addEventListener('click', function(){ upsertState(false).catch(function(err){ toast('Erreur : ' + err.message); }); });
+      g('btn-open').addEventListener('click', function(){ upsertState(true).catch(function(err){ toast('Erreur : ' + err.message); }); });
+      g('btn-refresh').addEventListener('click', function(){ refresh(); });
+
+      previewMessage();
+      refresh();
+    })();
+  </script>
+</body>
+</html>
